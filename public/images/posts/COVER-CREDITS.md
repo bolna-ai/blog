@@ -49,3 +49,4 @@ re-running the treatment means re-running `process.py` over the sources.
 | `voice-ai-testing-2025` | [Bell telephone magazine (1945) (14569761630).jpg](https://commons.wikimedia.org/wiki/File:Bell_telephone_magazine_(1945)_(14569761630).jpg) | No restrictions |
 | `when-one-provider-combo-goes-down` | [Landing of the submarine cable, Port Darwin, 7 November 1871(GN01968).jp](https://commons.wikimedia.org/wiki/File:Landing_of_the_submarine_cable,_Port_Darwin,_7_November_1871(GN01968).jpg) | CC0 |
 | `workday-integration` | [Los Angeles, California. Lockheed Employment. Making out preliminary app](https://commons.wikimedia.org/wiki/File:Los_Angeles,_California._Lockheed_Employment._Making_out_preliminary_application_stating_name,_address,_education..._-_NARA_-_532201.tif) | Public domain |
+| `you-can-just-do-things` | [First flight2.jpg](https://commons.wikimedia.org/wiki/File:First_flight2.jpg) | Public domain |
