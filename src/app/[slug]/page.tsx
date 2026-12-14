@@ -80,11 +80,19 @@ const markdownComponents: Components = {
   },
 };
 
-function AuthorTag({ post }: { post: Post }) {
-  const avatar = post.authorAvatar ? (
+type Byline = { name: string; avatar?: string; github?: string };
+
+function bylineFor(post: Post): Byline[] {
+  return post.authors?.length
+    ? post.authors
+    : [{ name: post.author, avatar: post.authorAvatar, github: post.authorGithub }];
+}
+
+function AuthorTag({ author }: { author: Byline }) {
+  const avatar = author.avatar ? (
     <Image
-      src={post.authorAvatar}
-      alt={post.author}
+      src={author.avatar}
+      alt={author.name}
       width={40}
       height={40}
       className="rounded-full bg-foreground ring-2 ring-border"
@@ -96,15 +104,15 @@ function AuthorTag({ post }: { post: Post }) {
 
   const nameBlock = (
     <div>
-      <p className="text-base font-medium text-foreground">{post.author}</p>
+      <p className="text-base font-medium text-foreground">{author.name}</p>
       <p className="type-sm text-muted-foreground">Author</p>
     </div>
   );
 
-  if (post.authorGithub) {
+  if (author.github) {
     return (
       <a
-        href={post.authorGithub}
+        href={author.github}
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center space-x-3 text-sm transition-opacity hover:opacity-80"
@@ -149,7 +157,7 @@ export async function generateMetadata({
   return {
     title: pageTitle,
     description,
-    authors: [{ name: post.author }],
+    authors: bylineFor(post).map((a) => ({ name: a.name })),
     alternates: {
       canonical: `${SITE_URL}/${post.slug}`,
       types: { "application/rss+xml": `${SITE_URL}/rss.xml` },
@@ -161,7 +169,7 @@ export async function generateMetadata({
       url: `${SITE_URL}/${post.slug}`,
       siteName: "Bolna Blog",
       publishedTime: post.date,
-      authors: [post.author],
+      authors: bylineFor(post).map((a) => a.name),
       images: [socialImage(post)],
     },
     twitter: {
@@ -216,7 +224,11 @@ export default async function PostPage({
     headline: post.title,
     description: post.description ?? post.excerpt,
     datePublished: post.date,
-    author: { "@type": "Person", name: post.author },
+    author: bylineFor(post).map((a) => ({
+      "@type": "Person",
+      name: a.name,
+      ...(a.github ? { url: a.github } : {}),
+    })),
     publisher: {
       "@type": "Organization",
       name: "Bolna",
@@ -260,8 +272,10 @@ export default async function PostPage({
                 ))}
               </div>
             </div>
-            <div className="flex items-center space-x-4 pt-4">
-              <AuthorTag post={post} />
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 pt-4">
+              {bylineFor(post).map((a) => (
+                <AuthorTag key={a.name} author={a} />
+              ))}
             </div>
           </header>
 
