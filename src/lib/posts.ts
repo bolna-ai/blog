@@ -32,6 +32,9 @@ export type PostMeta = {
   author: string;
   authorAvatar?: string;
   authorGithub?: string;
+  // Optional co-authors. When present it replaces the single author fields
+  // in the byline; `author` should still name the first one for feeds.
+  authors?: { name: string; avatar?: string; github?: string }[];
   categories: string[];
   excerpt: string;
   // Optional meta description (110-155 chars). Falls back to the excerpt,
@@ -74,6 +77,7 @@ export function getPostBySlug(slug: string): Post | null {
     author: data.author,
     authorAvatar: data.authorAvatar,
     authorGithub: data.authorGithub,
+    authors: data.authors,
     categories: data.categories ?? [],
     excerpt: data.excerpt ?? "",
     description: data.description,
