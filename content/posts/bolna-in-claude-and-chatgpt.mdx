@@ -1,0 +1,104 @@
+---
+title: "Bolna is now available in Claude and ChatGPT"
+seoTitle: "Bolna Is Now Available in Claude and ChatGPT"
+slug: "bolna-in-claude-and-chatgpt"
+date: "2026-12-21T06:30:00.000Z"
+author: "Tanisha Sharma"
+authorAvatar: "https://www.bolna.ai/blog/images/authors/tanisha-sharma.jpg"
+authorGithub: "https://github.com/tanisha-byte"
+categories: ["Features", "Integrations"]
+coverImage: "/images/posts/bolna-in-claude-and-chatgpt/cover.jpg"
+excerpt: "You can now build voice AI agents, investigate calls and update your agents on Bolna directly from Claude and ChatGPT. Both plugins are live in their plugin directories."
+description: "Build voice AI agents, review call transcripts and update prompts on Bolna from inside Claude and ChatGPT. Both plugins are live; here is how to connect."
+---
+
+You can now build voice AI agents, investigate calls and update your agents on Bolna directly from Claude and ChatGPT. Both plugins are live and available in their respective plugin directories.
+
+[Install for Claude](https://claude.ai/directory/bolna) | [Install for ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6b087be1ebb08191bd22b6b9c09a02b5)
+
+## A new way to work with voice AI agents
+
+Much of the work involved in running a voice AI agent happens after the call ends. Understanding why a customer hung up, finding gaps in an agent's responses and refining prompts based on actual conversations are all part of running agents in production.
+
+Until now, using Claude or ChatGPT for this meant moving data between applications. You'd retrieve transcripts from Bolna, analyse them in your AI assistant and return to Bolna to make changes.
+
+With the [Bolna plugins](https://www.bolna.ai/docs/plugins), these steps can happen within a single conversation.
+
+Both plugins are powered by [Bolna's hosted Model Context Protocol (MCP)](https://www.bolna.ai/docs/mcp-server) server, giving Claude and ChatGPT access to your voice agents, call history, transcripts and account information.
+
+You can simply sign in with your Bolna account and get started.
+
+## What can you do with the Bolna plugins?
+
+**Build and configure voice AI agents:** Describe your use case, the languages your agent should speak and how it should handle conversations. Create the agent in Bolna and refine its prompts and settings as you go.
+
+**Investigate calls and improve agent performance.** Review call transcripts, [termination reasons and execution details](https://www.bolna.ai/docs/mcp-tool-list) to understand why conversations aren't going as expected. Revise your agent's instructions based on what you find.
+
+**Understand your customer conversations.** Explore [sales and support calls](https://www.bolna.ai/docs/mcp-prompts) to identify recurring objections, common questions and gaps in your agent's responses without listening to every recording.
+
+**Manage your agents and account.** Inspect agent configurations, track call batches, update agent settings, delete unused agents and check your wallet balance.
+
+## From a customer conversation to an agent improvement
+
+Say you're running an appointment booking agent. Customers calling to reschedule their appointments are being taken through the entire booking process again.
+
+With Bolna connected to Claude or ChatGPT, you can investigate the issue, review the agent's instructions and make changes in the same conversation.
+
+| Step | What to ask Claude or ChatGPT |
+| --- | --- |
+| Investigate | Find recent calls where customers couldn't reschedule their appointments. |
+| Understand | Review these transcripts alongside the agent's current prompt and identify recurring issues. |
+| Refine | Suggest changes to handle rescheduling requests without restarting the booking process. |
+| Update | Apply the revised instructions while keeping the remaining agent settings unchanged. |
+
+Once you've reviewed the proposed changes, the assistant can update the agent directly in Bolna. You can then review subsequent calls to evaluate whether the changes are working.
+
+The same approach works for investigating sales objections, incomplete lead qualification and recurring customer support queries.
+
+![A Claude conversation reviewing 20 appointment booking calls, finding that seven ended early, proposing a prompt change for rescheduling and applying it with update_agent](/images/posts/bolna-in-claude-and-chatgpt/claude-agent-review.png)
+
+## Available MCP tools
+
+Both plugins expose the same set of tools through Bolna's hosted MCP server.
+
+**Connector URL:** [https://mcp.bolna.ai/api/connector/mcp](https://mcp.bolna.ai/api/connector/mcp)
+
+| Tool | Description |
+| --- | --- |
+| `list_agents` | List voice agents in your Bolna account |
+| `get_agent` | Retrieve an agent's configuration, prompts and settings |
+| `create_agent` | Create a new voice AI agent |
+| `update_agent` | Update an existing agent's prompts and settings |
+| `delete_agent` | Delete an existing agent |
+| `list_agent_executions` | Retrieve call history for an agent |
+| `get_execution` | Retrieve call details, status and transcript |
+| `list_batches` | View existing call batches and their status |
+| `get_user_info` | Retrieve account information and wallet balance |
+
+For more advanced use cases, including placing calls, running campaigns and managing phone numbers, explore the [full Bolna MCP server](https://www.bolna.ai/docs/mcp-server).
+
+## Authentication and permissions
+
+Both plugins use OAuth to connect to your Bolna account and support read and write operations. You can retrieve call data, inspect agent configurations, and create, update or delete agents.
+
+## Getting started
+
+### Connect Bolna to Claude
+
+1. Find [Bolna in Claude's plugin directory](https://claude.ai/directory/bolna).
+2. Connect the plugin and sign in with your Bolna account.
+3. Open a conversation and ask, "Show me my Bolna agents."
+
+![Bolna in Claude's connector directory, listing its read and write tools and the connector URL](/images/posts/bolna-in-claude-and-chatgpt/claude-connector-directory.png)
+
+### Connect Bolna to ChatGPT
+
+1. Find [Bolna in ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6b087be1ebb08191bd22b6b9c09a02b5).
+2. Add the plugin and sign in with your Bolna account.
+3. Start a new chat and ask, "Review the recent calls from my voice agent."
+
+![The Bolna plugin page in ChatGPT, with example prompts and a Connect button](/images/posts/bolna-in-claude-and-chatgpt/chatgpt-plugin-page.png)
+
+Both plugins are available today. If you already have agents running on Bolna, try asking Claude or ChatGPT about their recent calls.
+
+New to Bolna? [Create an account and start building voice AI agents.](https://platform.bolna.ai)

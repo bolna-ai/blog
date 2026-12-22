@@ -354,8 +354,7 @@ body {
   max-width: none;
   font-size: 17px;
   line-height: 1.8;
-  letter-spacing: 0.02em;
-  word-spacing: 0.12em;
+  letter-spacing: 0.01em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -499,6 +498,18 @@ body {
 
 .prose :where(img) {
   border-radius: var(--radius-xl);
+  /* Screenshots and banners come with their own off-white or grey
+     backgrounds that clash with the page gradient; a hairline border and a
+     soft shadow make them read as framed figures in light and dark. */
+  border: 1px solid var(--border);
+  box-shadow:
+    0 1px 2px rgb(17 17 17 / 0.04),
+    0 8px 24px -8px rgb(17 17 17 / 0.12);
+  background: #fff;
+}
+
+.dark .prose :where(img) {
+  box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.6);
 }
 
 /* Set by the "#card" image hint in post bodies: a small inset screenshot,
