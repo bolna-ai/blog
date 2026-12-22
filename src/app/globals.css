@@ -354,7 +354,7 @@ body {
   max-width: none;
   font-size: 17px;
   line-height: 1.8;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   word-spacing: 0.12em;
   -webkit-font-smoothing: antialiased;
 }
