@@ -1,0 +1,119 @@
+---
+title: "Orchestration is the product: why voice AI’s hardest problem isn’t the model"
+seoTitle: "Orchestration Is the Product: Voice AI’s Hardest Problem"
+slug: "orchestration-is-the-product"
+date: "2026-12-30T06:30:00.000Z"
+author: "Prateek Sachan"
+authorAvatar: "https://www.bolna.ai/blog/images/authors/prateek-sachan.jpg"
+authorGithub: "https://github.com/prateeksachan"
+categories: ["Engineering"]
+coverImage: "/images/posts/orchestration-is-the-product/cover.jpg"
+coverCaption: "A long row of operators at a telephone exchange switchboard, from American Telephone Practice, 1905."
+excerpt: "A voice agent is three models stitched together, but running one in production is a different problem. Why orchestration, not the model, is the hardest part of voice AI at scale."
+description: "Why voice AI's hardest problem isn't the model: concurrency, tool latency, provider failures and model choice, and why orchestration should be a service."
+---
+
+Increasingly, I'm seeing that for most people building in voice AI it comes down to three models: speech-to-text, an LLM and text-to-speech. You can stitch three APIs together, connect it to a phone number, and you have a working voice agent.
+
+But getting that agent to work reliably in production is a very different engineering problem.
+
+It's been about three years since my first commit on Bolna. Since then, we've scaled to 1.5M+ conversations daily, across multiple Indian languages across different industries and use-cases. Somewhere along the way, I've come to realise how much of the work involved in building voice AI has very little to do with the models themselves.
+
+Yet, as an industry, we still tend to think of orchestration as the glue between them. I think that definition falls well short of what it takes to run voice AI at scale in production.
+
+## Conversations are not relay races
+
+A naive pipeline for voice AI works similar to a relay.
+
+Speech-to-text → LLM → Text-to-speech
+
+Each step waits for the previous one to get processed and finished. But real conversations don't follow such a defined and predictable sequence, and a voice agent built this way can feel slow and unnatural.
+
+In reality while a caller is speaking, a bunch of things need to happen at the same time:
+
+- **Voice activity detection and endpointing** work together to figure out whether the caller has finished speaking or is just pausing to think. Cut in too early and you're rude. Wait too long and there's dead air.
+- **Speech-to-text** streams partial transcripts. It doesn't sit around waiting for a full sentence.
+- The **LLM** can start drafting a response before the caller has even finished speaking.
+- **Text-to-speech** can start turning the first part of that response into audio while the LLM is still generating the rest.
+- And the whole time, the system is listening for interruptions so the agent can stop mid-sentence, the way a person would.
+
+Then there's language. On Bolna, we run two listeners when live language detection is enabled. One listens in the agent's current language, while the other doesn't assume a language. The system needs to figure out whether the caller has actually switched languages or just used a borrowed word. Saying "okay" in the middle of a Hindi sentence shouldn't suddenly make the agent speak English.
+
+When a language switch does happen, the transcriber, voice and agent instructions change together. In India, switching languages mid-conversation is hardly an edge case. We've written about this in more detail in [Building a multi-lingual conversationalist for India](https://www.bolna.ai/blog/multilingual-conversationalist-india).
+
+These are concurrent processes sharing one live conversation, and orchestration is what keeps them in time.
+
+## The agent has to do real work
+
+Voice agents that only talked were a thing of the past. We've evolved beyond conversations to agents that actually get things done. Like checking a knowledge base, looking up a customer’s records in a CRM or internal database, maintaining their own memory so they remember things, book a calendar slot, take a payment or raise a ticket, etc.
+
+Each of those operations involves another system, with its own latency and its own failure modes, and it's happening in the middle of a live conversation. In a chat UI, waiting two seconds on an API is fine. On a phone call, two seconds of silence can be enough for the caller to go "hello?" and hang up.
+
+So the orchestration has to manage that latency. It needs to fill the gap naturally, run lookups in parallel where possible, and ensure the caller never wonders whether anyone is still there.
+
+**A fast transcriber, a fast LLM and a fast synthesizer don't necessarily add up to a fast conversation.**
+
+## In production, something is always failing
+
+For a demo, generally everything works smoothly. At scale, something is always slow. It could be a model endpoint degrading, a carrier route going down, a region getting congested or a provider shipping an update that changes core behaviour.
+
+While measuring connection times on newly started ASR engines at Bolna, we noticed that the first connection could take several seconds, while subsequent connections took milliseconds.
+
+We now maintain warm inference engines and establish initial connections before routing production traffic to them. It means paying for some idle capacity, but that's a trade-off worth making when someone is waiting on the other end of a phone call. We've covered more of these decisions in [CPU or GPU? Inside Bolna's Voice AI Infrastructure](https://www.bolna.ai/blog/cpu-or-gpu-voice-ai-infrastructure).
+
+Orchestration means expecting all of this. You need to detect a slow provider, know when to switch to a healthy one, keep backup providers warm, retry intelligently and alert a human when something's systematically off. Not after a customer complains.
+
+At our scale, every one of these becomes a distributed systems problem: concurrency across thousands of simultaneous conversations, carrier and compliance rules that differ by country, cost per minute that has to stay predictable, and a full trace of every call so you can find what went wrong and fix it.
+
+Unlike many distributed systems, the person using this one can hear when something is slow.
+
+And when the call ends, the work doesn't. Post-call workflows, data extraction, follow-ups, observability and analytics are all part of the job.
+
+## There is no single best model, and the answer keeps changing
+
+All of that assumes you've picked the right models to begin with.
+
+There are dozens of STT, LLM and TTS models out there now, and no single best one. The transcriber that's best for Hindi isn't necessarily the best for Tamil or for English with a regional accent. The voice that works on a collection call might be wrong for a hospital appointment reminder. The LLM that's fast enough for a sales call might not be accurate enough for an insurance claim.
+
+We saw an example of this when we [tested Jev on real phone calls](https://www.bolna.ai/blog/testing-jev-on-real-phone-calls). Jev is a model designed for structured decision-making, and it was 1.7 to 3.3 times faster across the three tasks we tested. But for graph routing, where the model decides whether to stay at the current stage of a conversation or move to the next one, it agreed with our existing router on only 72.7% of turns.
+
+That agreement dropped to about 52% when our existing router decided the conversation should advance. Our existing router was the baseline, not ground truth, so these numbers don't tell us which model was right. For field extraction, though, Jev was among the strongest models in our comparison. How well a model performs depends quite heavily on what you're asking it to do.
+
+And the answer changes every few weeks. A new model launches, an existing one gets faster or cheaper, and last month's best pick might now be second best.
+
+At Bolna, testing new models against real production conversations gives us a better understanding of where each model works well. At scale, though, you can't pick a stack once and hard-code it. Ideally, the orchestration system itself should keep track of which models work best for each language, use case and industry, and use that information to make routing decisions as the model landscape changes.
+
+## What about speech-to-speech?
+
+The most common pushback I get is that speech-to-speech models will collapse the stack. One model will listen, think and talk, and orchestration goes away.
+
+I'm genuinely excited about speech-to-speech, and we support it already. We've written about [bringing OpenAI's Realtime voice models to India on Bolna](https://www.bolna.ai/blog/bolna-launches-openai-realtime-voice-ai-models-india). But it changes what needs to be orchestrated.
+
+A single model still needs infrastructure around it to dial a phone number, handle a SIP trunk, respect calling-hour regulations, look up a CRM, take a payment or recover when its endpoint is slow. You still need to decide whether it's the right model for a Tamil-speaking customer on a collections call today.
+
+And someone still needs to figure out why call #49,357 went wrong.
+
+## Orchestration as a service
+
+If orchestration is here to stay, the next question is who builds it.
+
+Most teams deploying voice AI don't plan to build an orchestration layer. They end up there because the first version looks deceptively simple: connect a phone number, a transcriber, an LLM, and a voice, and you have a working demo in a weekend. Keeping it in-house feels like the sensible call for full control, lower cost, and one less vendor.
+
+The hassle starts when real calls hit it. Production brings carrier quirks, SIP trunks, telephony compliance, inference capacity, latency spikes, provider outages, logging, alerts, and post-call pipelines. Worse, every piece underneath keeps moving: a better model, a faster voice, or cheaper inference shows up every few weeks. Teams end up either stuck on an outdated stack or spending engineering cycles rewriting glue code and babysitting infrastructure that isn't their actual product.
+
+We think orchestration should be a service covering the entire voice AI stack:
+
+- **Models:** STT, LLMs, TTS and speech-to-speech, picked per language and use case.
+- **Inference:** Where those models run, and how capacity gets matched to latency and cost.
+- **Telephony:** Carriers, numbers, SIP trunks and the regulations that come with them.
+- **Integrations:** Knowledge bases, CRMs, calendars, payments, helpdesks and your own APIs.
+- **Observability:** A trace of every call, latency at every hop, alerts and evals.
+- **Post-call:** Extractions, workflows, follow-ups and analytics.
+
+Each of these layers has multiple providers, and each keeps changing. A good orchestration system should make it possible to change individual components without having to rebuild the rest of the stack.
+
+Builders are only half of this. The companies making the models have their own problem: getting into production. Integration work, evaluation, compliance and procurement can slow down the adoption of even very good models. By integrating with Bolna once, providers can make their technology available to businesses building on the platform, without every business having to repeat that integration work.
+
+The cloud didn't make servers disappear. It made them someone else's job, so teams could focus on their product. I think orchestration as a service can do the same for voice AI.
+
+As models get better and cheaper, builders should be able to benefit from those improvements without having to re-engineer their voice agents every few weeks. That's the kind of infrastructure we want to build at Bolna.
