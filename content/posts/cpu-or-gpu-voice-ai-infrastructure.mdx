@@ -1,0 +1,144 @@
+---
+title: "CPU or GPU? Inside Bolna’s Voice AI Infrastructure"
+seoTitle: "CPU or GPU? Inside Bolna’s Voice AI Infrastructure"
+slug: "cpu-or-gpu-voice-ai-infrastructure"
+date: "2026-12-14T06:30:00.000Z"
+author: "Surya Vamsee"
+authors:
+  - name: "Surya Vamsee"
+    avatar: "https://www.bolna.ai/blog/images/authors/surya-vamsee.jpg"
+    github: "https://github.com/KaitouKid1412"
+  - name: "Tanisha Sharma"
+    avatar: "https://www.bolna.ai/blog/images/authors/tanisha-sharma.jpg"
+    github: "https://github.com/tanisha-byte"
+categories: ["Engineering"]
+coverImage: "/images/posts/cpu-or-gpu-voice-ai-infrastructure/cover.jpg"
+coverCaption: "Glen Beck and Betty Snyder programming the ENIAC at the Ballistic Research Laboratory, 1940s."
+excerpt: "When someone says \"haan ji\" on a Bolna call, a GPU might turn those two words into text while a CPU holds the phone connection. Here is how we decide where each part of a voice AI call runs."
+description: "How Bolna splits a voice AI call across GPUs and CPUs: ASR and LLM inference, warm models, call orchestration, and why some models stay on CPUs."
+---
+
+When someone says "haan ji" on a Bolna call, a GPU might be responsible for turning those two words into text. Meanwhile, the server holding the phone connection, managing interruptions, communicating with the LLM and streaming the response back runs on a CPU.
+
+Both are working on the same conversation, but solving very different problems.
+
+Choosing where each workload runs affects everything from response latency to the cost of serving thousands of concurrent calls. Here's how we approach this at Bolna.
+
+## CPUs and GPUs solve different problems
+
+CPUs are designed to handle complex instructions efficiently. Features like branch prediction, out-of-order execution and large caches make them particularly effective for sequential and event-driven workloads.
+
+GPUs take a different approach. They have thousands of execution units designed to perform similar mathematical operations in parallel. NVIDIA's [Tensor Cores](https://www.nvidia.com/en-us/data-center/tensor-cores/) accelerate matrix operations, which make up a significant portion of AI model inference.
+
+A useful rule of thumb: if you want high throughput across parallel operations, use a GPU. If you want low latency for individual, sequential tasks, use a CPU.
+
+Two other architectural differences matter in practice:
+
+**Memory bandwidth:** An [NVIDIA L4](https://www.nvidia.com/en-us/data-center/l4/) has 24 GB of memory and a memory bandwidth of 300 GB/s. For many inference workloads, moving model weights and intermediate data can become a bigger bottleneck than the computation itself.
+
+**Scheduling:** GPUs keep the register state of active warps on the chip. When one warp is waiting for data, another can execute, helping hide memory latency and keep the hardware occupied.
+
+A voice AI call involves both parallel mathematical computation and unpredictable, event-driven operations. This distinction helps us decide where each part of the call should run.
+
+## What runs on GPUs at Bolna
+
+During a live call, the automatic speech recognition (ASR) model continuously processes incoming audio and generates transcriptions as the caller speaks.
+
+Across concurrent calls, much of this computation involves similar mathematical operations that benefit from GPU acceleration.
+
+Alongside managed endpoints, we host several models on our own inference infrastructure:
+
+- **Nova:** [Deepgram's speech recognition models](https://developers.deepgram.com/docs/models-languages-overview) for Hindi and multilingual conversations.
+- **Flux:** Deepgram's streaming speech recognition model with built-in turn detection.
+- **[Syl](https://www.bolna.ai/syl):** Our in-house ASR model, designed for Indian phone conversations, including short utterances and noisy audio.
+- **[Gemma 4](https://ai.google.dev/gemma):** Self-hosted LLM inference.
+
+The more interesting engineering problem is how efficiently we can serve these models as call volumes fluctuate throughout the day.
+
+## Getting more out of every GPU
+
+A GPU instance costs us money whether it's handling one audio stream or thirty. The challenge is to maximise utilisation without compromising the latency of individual conversations.
+
+### Scaling on concurrent streams
+
+CPU utilisation alone doesn't tell us enough about the demand on a speech recognition engine.
+
+Instead, we use the number of active audio streams as a scaling signal. This allows us to provision inference capacity based on the conversations we're actually serving.
+
+Different ASR models have different computational requirements, so we configure their concurrency targets accordingly.
+
+### Reserving resources for inference
+
+Model inference doesn't happen entirely on the GPU. The host CPU and memory are also involved in audio processing, connection management and moving data between the host and accelerator.
+
+We configure our [Kubernetes scheduling policies](https://kubernetes.io/docs/concepts/scheduling-eviction/) to ensure these resources remain available to inference engines. Unrelated application workloads run separately, preventing them from competing for the resources that model serving depends on.
+
+### Handling GPU availability
+
+Cloud GPU capacity isn't always available when we need it.
+
+Rather than depending on a single instance configuration, our infrastructure supports alternatives when the preferred capacity is unavailable.
+
+An alternative instance might cost more, but during peak traffic, an inference engine waiting for hardware is capacity we cannot use.
+
+### Why we keep models warm
+
+While measuring connection times on newly started speech recognition engines, we observed a significant difference between the first connection and subsequent ones.
+
+The initial connection could take several seconds, while subsequent connections completed in milliseconds.
+
+For a real-time voice application, this difference matters. Model initialisation can consume a significant portion of the time available to establish a transcription connection.
+
+We maintain a minimum number of warm inference engines and establish initial connections to each model before routing production traffic to newly started engines.
+
+This means paying for some idle capacity during quieter periods, but it helps prevent connection delays when traffic picks up.
+
+## What stays on CPUs
+
+### Call orchestration
+
+Our WebSocket server manages the audio connection for each call, executes agent logic, communicates with [LLM and text-to-speech providers](https://www.bolna.ai/docs/concepts/choosing-providers), and handles events throughout the conversation.
+
+A caller might interrupt the agent halfway through a sentence, trigger a tool call, go silent or hang up unexpectedly. Each event requires a different execution path.
+
+Much of this work involves waiting for network responses and reacting to incoming events. A GPU wouldn't make an external API respond faster or a WebSocket receive its next message sooner.
+
+CPUs are well suited to this kind of workload.
+
+### The gateway in front of Syl
+
+When a developer connects to Syl through its real-time API, the request first passes through a gateway responsible for authentication, usage limits, audio relaying and metering.
+
+These operations don't require GPU acceleration. The gateway handles request management while the inference engine processes the audio.
+
+### Voice activity detection
+
+Not every AI model needs a GPU.
+
+At Bolna, we use [Silero VAD](https://github.com/snakers4/silero-vad) for voice activity detection, both during live conversations with Syl and for post-call audio processing.
+
+For post-call processing, we run Silero using [ONNX Runtime](https://onnxruntime.ai/) on CPUs instead of PyTorch, which also helps keep the container image smaller.
+
+The model is lightweight, and processing a completed recording doesn't have the same latency constraints as a live conversation. We also batch the audio channels of a recording into a single inference call to reduce processing overhead.
+
+For this workload, running inference on a CPU is a more economical choice.
+
+## Where each workload runs
+
+| Workload | Hardware | Why |
+| --- | --- | --- |
+| Live speech recognition (Nova, Flux, Syl) | GPU | Parallel ASR inference across concurrent streams |
+| Self-hosted LLM (Gemma 4) | GPU | Matrix operations and high memory bandwidth |
+| Call orchestration (ws-server) | Graviton CPU | Event-driven, network-bound workloads |
+| Syl API gateway | CPU | Authentication, audio relay and metering |
+| Post-call Silero VAD | Graviton CPU | Lightweight, asynchronous model inference |
+
+## Designing infrastructure around the conversation
+
+As call volumes grow, both orchestration and inference capacity need to grow with them. However, the resources they require and the signals we use to scale them are different.
+
+For the caller, a delay caused by a cold inference engine is no different from one caused by an overloaded orchestration server. Both interrupt the natural flow of a conversation.
+
+At Bolna, improving inference efficiency isn't always about adding more GPUs. It also involves keeping models warm, managing concurrent streams, reserving the right resources and recognising when a workload is better suited to a CPU.
+
+If you're building voice AI agents and want to experiment with different speech recognition models, you can explore our [supported models on Bolna](https://www.bolna.ai) or try [Syl, our in-house ASR model](https://www.bolna.ai/syl).

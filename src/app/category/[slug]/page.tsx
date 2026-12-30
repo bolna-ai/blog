@@ -44,7 +44,7 @@ export default async function CategoryPage({
       <section className="relative px-0 pb-12 pt-(--section-py)">
         <div className="relative z-10 mx-auto max-w-4xl text-center">
           <div className="mb-6 flex items-center justify-center gap-4">
-            <h1 className="type-h1 font-heading">
+            <h1 className="type-h1 font-heading font-semibold tracking-[-0.03em]">
               {category}
             </h1>
             <a
@@ -56,7 +56,7 @@ export default async function CategoryPage({
               <span className="sr-only">RSS Feed</span>
             </a>
           </div>
-          <p className="type-lg mx-auto mb-10 max-w-xl text-muted-foreground">
+          <p className="mx-auto mb-10 max-w-xl text-base leading-[1.7] text-muted-foreground md:text-lg">
             Posts filed under {category}.
           </p>
           <CategoryPills activeSlug={slug} />

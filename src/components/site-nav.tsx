@@ -3,8 +3,8 @@ import { BolnaLogo } from "./bolna-logo";
 import {
   CONTACT_SALES_URL,
   LOGIN_URL,
-  MAIN_SITE_URL,
   NAV_LINKS,
+  SITE_URL,
 } from "@/lib/links";
 
 const linkClass =
@@ -15,7 +15,7 @@ export function SiteNav() {
     <nav className="sticky top-0 z-50 border-b border-border bg-(--nav-bg) text-foreground backdrop-blur-lg">
       <div className="mx-auto max-w-[1440px] px-5 lg:px-10">
         <div className="flex h-[72px] items-center justify-between gap-6">
-          <a href={MAIN_SITE_URL} className="inline-flex shrink-0 items-center">
+          <a href={`${SITE_URL}/`} className="inline-flex shrink-0 items-center" aria-label="Bolna Blog home">
             <BolnaLogo height={26} />
           </a>
 
