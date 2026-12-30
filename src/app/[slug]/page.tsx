@@ -257,7 +257,7 @@ export default async function PostPage({
               <time dateTime={post.date} className="type-sm text-muted-foreground">
                 {format(new Date(post.date), "MMMM d, yyyy")}
               </time>
-              <h1 className="type-h3 mt-3 font-heading text-foreground">
+              <h1 className="mt-3 font-heading text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-foreground md:text-[40px]">
                 {post.title}
               </h1>
               <div className="mt-4 flex flex-wrap gap-2">

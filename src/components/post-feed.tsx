@@ -56,10 +56,10 @@ export function PostFeed({ posts }: { posts: Post[] }) {
                   </span>
                 ))}
               </div>
-              <h2 className="type-h6 font-heading text-foreground">
+              <h2 className="font-heading text-xl font-semibold leading-[1.3] tracking-[-0.02em] text-foreground md:text-[22px]">
                 {post.title}
               </h2>
-              <p className="type-lg flex-1 text-muted-foreground">
+              <p className="flex-1 text-base leading-[1.7] tracking-[0.01em] text-muted-foreground">
                 {post.excerpt}
               </p>
               <span className="mt-1 inline-flex items-center gap-1 text-base font-medium text-foreground">
